@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 void main() {
   runApp(const SmartCareer());
 }
@@ -63,6 +64,52 @@ class _CareerHomeState extends State<CareerHome> {
   String filter = 'All';
 
   final cardColor = const Color(0xFF192239);
+
+@override
+  void initState() {
+    super.initState();
+    loadData();
+  }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString('jobs', jsonEncode(jobs));
+    await prefs.setString('preparation', jsonEncode(preparation));
+    await prefs.setString('skills', jsonEncode(skills));
+  }
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (!mounted) return;
+
+    setState(() {
+      final savedJobs = prefs.getString('jobs');
+      final savedPrep = prefs.getString('preparation');
+      final savedSkills = prefs.getString('skills');
+
+      if (savedJobs != null) {
+        jobs.clear();
+        jobs.addAll(
+          (jsonDecode(savedJobs) as List)
+              .map((e) => Map<String, String>.from(e)),
+        );
+      }
+
+      if (savedPrep != null) {
+        preparation.addAll(
+          Map<String, bool>.from(jsonDecode(savedPrep)),
+        );
+      }
+
+      if (savedSkills != null) {
+        skills.addAll(
+          Map<String, bool>.from(jsonDecode(savedSkills)),
+        );
+      }
+    });
+  }
 
   String formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
@@ -242,7 +289,7 @@ class _CareerHomeState extends State<CareerHome> {
                         jobs[index] = job;
                       }
                     });
-
+                    saveData();
                     Navigator.pop(dialogContext);
                   },
                   child: const Text('Save'),
@@ -442,6 +489,7 @@ class _CareerHomeState extends State<CareerHome> {
                 IconButton(
                   onPressed: () {
                     setState(() => jobs.removeAt(index));
+                    saveData();
                   },
                   icon: const Icon(
                     Icons.delete_outline,
@@ -538,6 +586,7 @@ class _CareerHomeState extends State<CareerHome> {
                 setState(() {
                   items[item] = value ?? false;
                 });
+                saveData();
               },
             ),
           );
